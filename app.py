@@ -46,6 +46,8 @@ import celery
 from celery import Celery
 from celery.schedules import crontab
 
+from sqlalchemy import text
+
 # My stuff
 from sdig.erddap.info import Info
 import theme
@@ -781,12 +783,17 @@ def plot_from_selected_platform(
 
     with constants.postgres_engine.connect() as conn:
         # new trial for Dale
-        plots_df = pd.read_sql(
-            f"SELECT * from discovery WHERE site_code='{selected_platform}' AND question_id='{question_choice}' ORDER BY did",
-            con=conn,
-        )
+        # plots_df = pd.read_sql(
+        #     f"SELECT * from discovery WHERE site_code='{selected_platform}' AND question_id='{question_choice}' ORDER BY did",
+        #     con=conn,
+        # )
+        # attempt 1
         # query = "SELECT * from discovery WHERE site_code=\'{}\' AND question_id=\'{}\' ORDER BY did"
         # plots_df = pd.read_sql(query.format(selected_platform,question_choice),conn)
+        # attempt 2
+        query = text("SELECT * from discovery WHERE site_code=:site AND question_id=:question ORDER BY did")
+        params = {"site":selected_platform,"question":question_choice}
+        plots_df = pd.read_sql(query,con=conn,params=params)
     
     p0 = timeit.default_timer()
     
@@ -850,16 +857,27 @@ def plot_from_selected_platform(
             dataset_idx = dataset_idx + 1
             p_did = row["did"]
             with constants.postgres_engine.connect() as conn:
-                current_dataset = pd.read_sql(
-                    f"SELECT * from metadata where id='{p_did}'", con=conn
-                )
+                # current_dataset = pd.read_sql(
+                #     f"SELECT * from metadata where id='{p_did}'", con=conn
+                # )
+                #attempt 1
                 # query_curr = "SELECT * from metadata where id=\'{}\'"
                 # current_dataset = pd.read_sql(query_curr.format(p_did),conn)
-                units = pd.read_sql(
-                    f"SELECT * from units where did='{p_did}'", con=conn
-                )
+                #attempt 2
+                query_curr = text("SELECT * from metadata where id=:pdid")
+                params = {"pdid":p_did}
+                current_dataset = pd.read_sql(query_curr,con=conn,params=params)
+
+                # units = pd.read_sql(
+                #     f"SELECT * from units where did='{p_did}'", con=conn
+                # )
+                #attempt 1
                 # query_units = "SELECT * from units where did=\'{}\'"
                 # units = pd.read_sql(query_units.format(p_did),conn)
+                #attempt 2
+                query_units = text("SELECT * from units where did=:pdid")
+                params = {"pdid":p_did}
+                units = pd.read_sql(query_units,con=conn,params=params)
             p_url = str(current_dataset["url"].values[0])
             short_string = row["short_string"]
             pvars = short_string + ",site_code,time"
