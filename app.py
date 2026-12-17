@@ -780,10 +780,13 @@ def plot_from_selected_platform(
         raise exceptions.PreventUpdate
 
     with constants.postgres_engine.connect() as conn:
+        # new trial for Dale
         plots_df = pd.read_sql(
             f"SELECT * from discovery WHERE site_code='{selected_platform}' AND question_id='{question_choice}' ORDER BY did",
             con=conn,
         )
+        # query = "SELECT * from discovery WHERE site_code=\'{}\' AND question_id=\'{}\' ORDER BY did"
+        # plots_df = pd.read_sql(query.format(selected_platform,question_choice),conn)
     
     p0 = timeit.default_timer()
     
@@ -850,9 +853,13 @@ def plot_from_selected_platform(
                 current_dataset = pd.read_sql(
                     f"SELECT * from metadata where id='{p_did}'", con=conn
                 )
+                # query_curr = "SELECT * from metadata where id=\'{}\'"
+                # current_dataset = pd.read_sql(query_curr.format(p_did),conn)
                 units = pd.read_sql(
                     f"SELECT * from units where did='{p_did}'", con=conn
                 )
+                # query_units = "SELECT * from units where did=\'{}\'"
+                # units = pd.read_sql(query_units.format(p_did),conn)
             p_url = str(current_dataset["url"].values[0])
             short_string = row["short_string"]
             pvars = short_string + ",site_code,time"
